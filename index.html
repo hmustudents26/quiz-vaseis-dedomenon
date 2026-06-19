@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Βάσεις Δεδομένων — Τεστ</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,sans-serif;background:#f5f5f5;color:#1a1a1a;min-height:100vh;display:flex;align-items:flex-start;justify-content:center;padding:2rem 1rem}
+#app{background:#fff;border-radius:16px;padding:2rem;max-width:640px;width:100%;box-shadow:0 2px 12px rgba(0,0,0,.08)}
+h1{font-size:20px;font-weight:600;margin-bottom:4px}
+.subtitle{font-size:14px;color:#666;margin-bottom:1.5rem}
+.progress-bg{height:4px;background:#eee;border-radius:99px;margin-bottom:1.5rem}
+.progress-fill{height:4px;background:#534AB7;border-radius:99px;transition:width .3s ease}
+.q-counter{font-size:13px;color:#888;margin-bottom:6px}
+.q-text{font-size:15px;font-weight:500;line-height:1.6;background:#f8f8fb;padding:1rem 1.2rem;border-radius:10px;border:1px solid #e8e8f0;margin-bottom:1.2rem}
+.options{display:flex;flex-direction:column;gap:10px;margin-bottom:1rem}
+.opt-btn{display:flex;align-items:center;gap:12px;padding:.75rem 1rem;background:#fff;border:1px solid #ddd;border-radius:8px;cursor:pointer;font-size:14px;color:#1a1a1a;text-align:left;transition:background .15s,border-color .15s;width:100%}
+.opt-btn:hover:not(:disabled){background:#f5f5ff;border-color:#aaa}
+.opt-btn:disabled{cursor:default}
+.opt-btn .lbl{font-weight:600;font-size:13px;color:#888;min-width:22px}
+.opt-btn.correct{background:#edfaf2;border-color:#2d9e5f}
+.opt-btn.correct .lbl,.opt-btn.correct .txt{color:#1e7d4a}
+.opt-btn.wrong{background:#fff0f0;border-color:#e05050}
+.opt-btn.wrong .lbl,.opt-btn.wrong .txt{color:#c0392b}
+.opt-btn.show-correct{background:#edfaf2;border-color:#2d9e5f}
+.opt-btn.show-correct .lbl,.opt-btn.show-correct .txt{color:#1e7d4a}
+.feedback{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:500;padding:.75rem 1rem;border-radius:8px;margin-bottom:1rem}
+.feedback.ok{background:#edfaf2;color:#1e7d4a;border:1px solid #2d9e5f}
+.feedback.no{background:#fff0f0;color:#c0392b;border:1px solid #e05050}
+.feedback .icon{font-size:20px}
+.next-btn{padding:.6rem 1.5rem;font-size:14px;border-radius:8px;border:1px solid #ccc;background:#fff;color:#333;cursor:pointer;margin-top:.5rem}
+.next-btn:hover{background:#f0f0f0}
+#results{display:none;text-align:center;padding:1rem 0}
+.score-circle{width:120px;height:120px;border-radius:50%;border:4px solid #534AB7;display:flex;flex-direction:column;align-items:center;justify-content:center;margin:0 auto 1.5rem}
+.score-num{font-size:34px;font-weight:700;color:#534AB7;line-height:1}
+.score-denom{font-size:13px;color:#888}
+.score-label{font-size:19px;font-weight:600;margin-bottom:4px}
+.score-sub{font-size:14px;color:#666;margin-bottom:1.5rem}
+.history{display:flex;flex-direction:column;gap:6px;text-align:left;margin-bottom:1.5rem;max-height:280px;overflow-y:auto}
+.hist-row{display:flex;align-items:center;gap:10px;font-size:13px;padding:6px 10px;border-radius:8px;background:#f8f8f8}
+.hist-icon{font-size:17px;min-width:20px;font-weight:700}
+.hist-icon.v{color:#1e7d4a}
+.hist-icon.x{color:#c0392b}
+.hist-q{color:#555;flex:1}
+.hist-ans{font-size:13px}
+.restart-btn{padding:.65rem 2rem;font-size:14px;border-radius:8px;border:1px solid #ccc;background:#fff;color:#333;cursor:pointer}
+.restart-btn:hover{background:#f0f0f0}
+</style>
+</head>
+<body>
+<div id="app">
+  <h1>Βάσεις Δεδομένων — Τεστ</h1>
+  <p class="subtitle">Επίλεξε την απάντηση που θεωρείς σωστή</p>
+  <div class="progress-bg"><div class="progress-fill" id="prog"></div></div>
+  <div id="quiz-area"></div>
+  <div id="results"></div>
+</div>
+
+<script>
+const Q=[
+  {q:"Ένα στιγμιότυπο στην οντότητα Α σχετίζεται το πολύ με ένα στιγμιότυπο στην Β. Ένα στιγμιότυπο στην Β μπορεί να σχετιστεί με μηδέν ή περισσότερα στιγμιότυπα στην Α. Η συσχέτιση αυτή ονομάζεται:",o:["One-to-instance","One-to-one","Many-to-many","Many-to-one"],c:3},
+  {q:"Η οντότητα είναι:",o:["ένα αντικείμενο σε μία σχέση","το εφαρμοσμένο λειτουργικό μοντέλο","κάτι από τον πραγματικό κόσμο","ένα μοντέλο μίας συσχέτισης"],c:2},
+  {q:"Μία οντότητα Α σχετίζεται το πολύ με μία Β και μία Β σχετίζεται το πολύ με μία Α. Η συσχέτιση αυτή λέγεται:",o:["One-to-many","One-to-one","Many-to-many","Many-to-one"],c:1},
+  {q:"Τα συστήματα βάσεων δεδομένων σκοπό έχουν την _____ διαχείριση δεδομένων:",o:["Αποτελεσματική","Αποδοτική","Ασφαλή","Όλα τα παραπάνω"],c:3},
+  {q:"Ο όρος _____ χρησιμοποιείται για να περιγράψει μία γραμμή σε έναν πίνακα.",o:["Χαρακτηριστικό (Attribute)","Πλειάδα / εγγραφή (Tuple)","Πεδίο (Field)","Στιγμιότυπο (Instance)"],c:1},
+  {q:"Ποιο κλειδί πρέπει οπωσδήποτε να ορίσουμε σε κάθε πίνακα;",o:["πρωτεύον κλειδί","υποψήφιο κλειδί","ξένο κλειδί","επιλεγμένο κλειδί"],c:0},
+  {q:"_____ χρησιμοποιείται για να περιγράψει τον εποπτικό σχεδιασμό μιας βάσης δεδομένων:",o:["Το σχήμα","Το πρόγραμμα εφαρμογής","Η γλώσσα ορισμού των δεδομένων","Τίποτα από τα παραπάνω"],c:0},
+  {q:"Δεδομένο μπορεί να είναι:",o:["κείμενο","αριθμός","σύμβολο","όλα τα παραπάνω"],c:3},
+  {q:"Το μοντέλο οντοτήτων-συσχετίσεων είναι _____ μοντέλο:",o:["Δικτυωτό","Σημασιολογικό","Ιεραρχικό","Κανένα από τα παραπάνω"],c:1},
+  {q:"Με την Αρχιτεκτονική τριών επιπέδων επιτυγχάνουμε:",o:["Ανεξαρτησία πρόσβασης","Φυσική και λογική ανεξαρτησία δεδομένων","Αρχιτεκτονική ανεξαρτησία","Μεθοδολογική ανεξαρτησία"],c:1},
+  {q:"Το χαρακτηριστικό «ηλικία» υπολογίζεται από το «ημερομηνία γέννησης». Άρα είναι:",o:["μοναδικής στιγμής","πολλαπλής τιμής","σύνθετο","παραγόμενο"],c:3},
+  {q:"Μία Σχεσιακή βάση δεδομένων απαρτίζεται από μία συλλογή:",o:["πινάκων","πεδίων","εγγραφών","κλειδιών"],c:0},
+  {q:"_____ σε έναν πίνακα αντιπροσωπεύει τη συσχέτιση ανάμεσα σε ένα πλήθος από τιμές:",o:["Μία στήλη","Ένα κλειδί","Μία γραμμή","Μία εγγραφή"],c:2},
+  {q:"Μία συλλογή από ενοποιημένα δεδομένα και προγράμματα για την προσπέλασή τους είναι γνωστό ως:",o:["Σύστημα παρακολούθησης ΒΔ","Σύστημα Διαχείρισης ΒΔ (ΣΔΒΔ)","Σύστημα ελέγχου ΒΔ","Σύστημα αποθήκευσης δεδομένων"],c:1},
+  {q:"Η συνάρτηση AVG στην SQL επιστρέφει _____ για μία συγκεκριμένη στήλη του πίνακα:",o:["τη μικρότερη τιμή","τη μέση τιμή","το άθροισμα","το πλήθος εγγραφών"],c:1},
+  {q:"Σε ερωτήματα select χρησιμοποιούμε το * για να επιλέξουμε:",o:["όλες τις στήλες","όλες τις γραμμές","μία συγκεκριμένη γραμμή","μία συγκεκριμένη στήλη"],c:0},
+  {q:"Κάθε οντότητα έχει _____ που την προσδιορίζουν:",o:["Οντότητες","Χαρακτηριστικά","Συσχετίσεις","Μοντέλα"],c:1},
+  {q:"Τι από τα παρακάτω ισχύει;",o:["Τα δεδομένα παράγουν πάντοτε πληροφορίες","Τα δεδομένα δεν παράγουν πληροφορίες","Τα ίδια δεδομένα παράγουν πάντοτε τις ίδιες πληροφορίες","Τα ίδια δεδομένα μπορεί να παράξουν διαφορετικές πληροφορίες"],c:3},
+  {q:"Μία βάση δεδομένων είναι μία οργανωμένη συλλογή από σχετιζόμενα:",o:["Ενότητες","Δεδομένα","Προγράμματα","Τίποτα από τα παραπάνω"],c:1},
+  {q:"Για κάθε χαρακτηριστικό σε μία συσχέτιση υπάρχει ένα σύνολο επιτρεπόμενων τιμών που ονομάζεται:",o:["πεδίο ορισμού","Συσχέτιση","Σύνολο","Σχήμα"],c:0},
+  {q:"Τι από τα παρακάτω δεν συμπεριλαμβάνεται σε μία βάση δεδομένων μιας τράπεζας;",o:["Πελάτες","Λογαριασμοί","Θερμοκρασία","Δάνεια"],c:2},
+  {q:"Υποδεικνύουμε τους ρόλους σε διάγραμμα οντοτήτων-συσχετίσεων ονοματίζοντας τις γραμμές που συνδέουν:",o:["ρόμβο με ρόμβο","ορθογώνιο με έλλειψη","ορθογώνιο με ορθογώνιο","ρόμβο με ορθογώνιο"],c:3},
+  {q:"Η εφαρμογή ορίων ή επιτρεπόμενων τιμών για ένα χαρακτηριστικό είναι:",o:["παράδειγμα χαρακτηριστικών","περιορισμός ακεραιότητας δεδομένων","περιορισμός μεθοδολογιών","περιορισμός ακεραιότητας αναφοράς"],c:1},
+  {q:"Η συνάρτηση SUM στην SQL επιστρέφει _____ για μία συγκεκριμένη στήλη του πίνακα:",o:["το άθροισμα","τη μικρότερη τιμή","τη μέση τιμή","το πλήθος εγγραφών"],c:0},
+  {q:"Τα ΣΔΒΔ μας βοηθάνε να επιτύχουμε:",o:["ανεξαρτησία δεδομένων","κεντρική διαχείριση των δεδομένων","a) και b)","τίποτα από τα παραπάνω"],c:2},
+  {q:"Τα κλειδιά που συμμετέχουν στη συσχέτιση ανάμεσα σε πίνακες ονομάζονται:",o:["πρωτεύον κλειδί","δευτερεύον κλειδί","ξένο κλειδί","a) και b)"],c:2},
+  {q:"Ένα πλεονέκτημα της διαχείρισης βάσεων είναι:",o:["τα δεδομένα εξαρτώνται από το πρόγραμμα","αυξάνεται ο πλεονασμός εμφάνισης δεδομένων","τα δεδομένα είναι ενοποιημένα και προσβάσιμα από πολλά προγράμματα","τίποτα από τα παραπάνω"],c:2},
+  {q:"Ποιο κλειδί χρησιμοποιείται για να συσχετίσει δύο διαφορετικούς πίνακες;",o:["το πρωτεύον κλειδί","το ξένο κλειδί","το υποψήφιο κλειδί","a) και b)"],c:3},
+  {q:"Ποιο από τα παρακάτω αναπαριστά γραφικά τη λογική δομή μιας βάσης δεδομένων;",o:["Διάγραμμα οντοτήτων συσχετίσεων","Διάγραμμα οντοτήτων","Διάγραμμα βάσης δεδομένων","Αρχιτεκτονική απεικόνιση"],c:0},
+  {q:"Το χαρακτηριστικό \"name\" αποτελείται από μικρό όνομα, μεσαίο και επώνυμο. Ονομάζεται:",o:["απλό χαρακτηριστικό","σύνθετο χαρακτηριστικό","πολύ-κριτήριο χαρακτηριστικό","παραγόμενο χαρακτηριστικό"],c:1},
+  {q:"Ένα άλμπουμ μουσικής σε συλλογή θα μπορούσε να θεωρηθεί:",o:["συσχέτιση","οντότητα","στιγμιότυπο","χαρακτηριστικό"],c:1},
+  {q:"Ποια επιλογή εμφανίζει τις μοναδικές τιμές μίας στήλης; SELECT _____ dept_name FROM instructor;",o:["All","From","Distinct","Name"],c:2},
+  {q:"Πριν από τα ΣΔΒΔ η πληροφορία αποθηκευόταν:",o:["στο σύννεφο","σε σύστημα δεδομένων","στο σύστημα διαχείρισης αρχείων","τίποτα από τα παραπάνω"],c:2},
+  {q:"Τα Εννοιολογικά μοντέλα δεδομένων περιγράφουν τον κόσμο χρησιμοποιώντας:",o:["Οντότητες (Entities)","Χαρακτηριστικά, γνωρίσματα, πεδία ορισμού (attributes)","Σχέσεις μεταξύ οντοτήτων (relationship)","Όλα τα παραπάνω"],c:3},
+];
+
+const lbls=['α)','β)','γ)','δ)'];
+let cur=0,score=0,answered=false,history=[];
+
+function render(){
+  document.getElementById('prog').style.width=(cur/Q.length*100)+'%';
+  const item=Q[cur];
+  document.getElementById('quiz-area').innerHTML=`
+    <div class="q-counter">Ερώτηση ${cur+1} από ${Q.length}</div>
+    <div class="q-text">${item.q}</div>
+    <div class="options" id="opts">
+      ${item.o.map((o,i)=>`<button class="opt-btn" id="opt${i}" onclick="choose(${i})">
+        <span class="lbl">${lbls[i]}</span><span class="txt">${o}</span>
+      </button>`).join('')}
+    </div>
+    <div id="fb" style="display:none"></div>
+    <div id="nxt" style="display:none">
+      <button class="next-btn" onclick="next()">${cur<Q.length-1?'Επόμενη ερώτηση →':'Δες αποτέλεσμα →'}</button>
+    </div>`;
+  answered=false;
+}
+
+function choose(i){
+  if(answered)return;
+  answered=true;
+  const item=Q[cur];
+  const c=item.c;
+  const ok=i===c;
+  if(ok)score++;
+  history.push({n:cur+1,ok});
+  document.querySelectorAll('.opt-btn').forEach(b=>b.disabled=true);
+  document.getElementById('opt'+i).classList.add(ok?'correct':'wrong');
+  if(!ok)document.getElementById('opt'+c).classList.add('show-correct');
+  const fb=document.getElementById('fb');
+  fb.style.display='flex';
+  fb.className='feedback '+(ok?'ok':'no');
+  fb.innerHTML=ok
+    ?'<span class="icon">✔</span> Σωστό!'
+    :`<span class="icon">✘</span> Λάθος — σωστό: ${lbls[c]} ${item.o[c]}`;
+  document.getElementById('nxt').style.display='block';
+}
+
+function next(){
+  cur++;
+  if(cur>=Q.length)showResults();
+  else render();
+}
+
+function showResults(){
+  document.getElementById('prog').style.width='100%';
+  document.getElementById('quiz-area').style.display='none';
+  const grade=Math.round((score/Q.length)*100)/10;
+  const label=grade>=8.5?'Εξαιρετικό! 🎉':grade>=7?'Πολύ καλά! 👍':grade>=5?'Πέρασες!':'Χρειάζεται επανάληψη 📚';
+  const res=document.getElementById('results');
+  res.style.display='block';
+  res.innerHTML=`
+    <div class="score-circle">
+      <span class="score-num">${grade.toFixed(1)}</span>
+      <span class="score-denom">/ 10</span>
+    </div>
+    <div class="score-label">${label}</div>
+    <div class="score-sub">${score} σωστές από ${Q.length} ερωτήσεις</div>
+    <div class="history">
+      ${history.map(h=>`<div class="hist-row">
+        <span class="hist-icon ${h.ok?'v':'x'}">${h.ok?'✔':'✘'}</span>
+        <span class="hist-q">Ερώτηση ${h.n}</span>
+        <span class="hist-ans" style="color:${h.ok?'#1e7d4a':'#c0392b'}">${h.ok?'Σωστό':'Λάθος'}</span>
+      </div>`).join('')}
+    </div>
+    <button class="restart-btn" onclick="restart()">Ξανά από την αρχή</button>`;
+}
+
+function restart(){
+  cur=0;score=0;answered=false;history=[];
+  document.getElementById('results').style.display='none';
+  document.getElementById('quiz-area').style.display='block';
+  document.getElementById('prog').style.width='0%';
+  render();
+}
+
+render();
+</script>
+</body>
+</html>
